@@ -1,0 +1,96 @@
+// Catan hex tile tray: a single open hexagonal dish that holds a stack of
+// Catan land hexes (~6 tiles at 15mm overall height). No lid, no stacking
+// features -- deliberately simple; a taller variant is a tray_h change away.
+//
+// Tile numbers are for the standard modern base game (45mm side, 79.2mm
+// across flats, ~2mm cardboard). Editions vary: print the coupon first and
+// caliper every "MEASURE ME" against your tiles before the full tray.
+//
+// Two thumb scallops on opposite flats (+/-X) expose the stack edge so the
+// tiles can be pinched out; the tray has no other openings.
+//
+// PRINT: floor down as modelled, no supports. PETG or PLA, 3-4 perimeters.
+
+render_mode = "assembly";  // "assembly" | "tray" | "coupon"
+
+cyl_fn = 96;
+eps = 0.01;
+
+// ---------------------------------------------------------------------------
+// Tile + tray parameters
+// ---------------------------------------------------------------------------
+tile_af = 79.2;             // tile width across flats            // MEASURE ME
+tile_th = 2.0;              // tile thickness (capacity echo)     // MEASURE ME
+clr = 0.5;                  // pocket clearance per side (cardboard is fuzzy)
+
+wall = 2.4;                 // 6 perimeters of a 0.4 nozzle
+floor_th = 2.0;             // 10 layers at 0.2
+tray_h = 15;                // overall outer height
+corner_r = 3;               // rounded outer corners
+notch_d = 22;               // thumb scallop diameter
+notch_floor = 1;            // scallop bottom above the pocket floor
+
+pocket_af = tile_af + 2 * clr;
+pocket_depth = tray_h - floor_th;
+capacity = floor(pocket_depth / tile_th);
+
+echo(str("pocket across flats = ", pocket_af, "mm  depth = ", pocket_depth,
+         "mm  holds ", capacity, " tiles of ", tile_th, "mm"));
+
+// ---------------------------------------------------------------------------
+// Geometry
+// ---------------------------------------------------------------------------
+// Regular hexagon by across-flats width, rotated so two flats face +/-X
+// (where the thumb scallops live).
+module hex2d(af) {
+    rotate(30) circle(d = af * 2 / sqrt(3), $fn = 6);
+}
+
+module thumb_scallops() {
+    for (sx = [-1, 1])
+        translate([sx * pocket_af / 2, 0, floor_th + notch_floor])
+            cylinder(h = tray_h, d = notch_d, $fn = cyl_fn);
+}
+
+module tray() {
+    difference() {
+        // outer body: pocket hex grown by the wall, corners rounded with the
+        // offset trick from homelab_lib.scad::rounded_box
+        linear_extrude(height = tray_h)
+            offset(r = corner_r) offset(delta = wall - corner_r)
+                hex2d(pocket_af);
+        // tile pocket
+        translate([0, 0, floor_th])
+            linear_extrude(height = tray_h)
+                hex2d(pocket_af);
+        thumb_scallops();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Coupon (fit test): the bottom 5mm of the tray -- full hex opening + floor.
+// Drop a real tile in; if it binds, caliper tile_af and reprint.
+// ---------------------------------------------------------------------------
+module coupon() {
+    intersection() {
+        tray();
+        translate([-100, -100, -1]) cube([200, 200, floor_th + 3 + 1]);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Assembly preview: tray + ghosted tile stack
+// ---------------------------------------------------------------------------
+module assembly() {
+    tray();
+    %color("peru", 0.4)
+        for (i = [0 : capacity - 1])
+            translate([0, 0, floor_th + i * tile_th + 0.1])
+                linear_extrude(height = tile_th - 0.2)
+                    hex2d(tile_af);
+}
+
+// ---------------------------------------------------------------------------
+if (render_mode == "tray")        tray();
+else if (render_mode == "coupon") coupon();
+else                              assembly();
