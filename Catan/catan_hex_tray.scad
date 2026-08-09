@@ -13,13 +13,14 @@
 // the pocket (0.15mm/side vs the tray's loose 0.5mm) -- a false floor or cap.
 // render_mode "ring" is the tray wall only, no floor: an open hex hoop the
 // tiles slide through (pair it with press-fit "tile" hexes as end caps).
-// render_mode "border" is the "tile" hex with its middle removed: a flat hex
-// frame that marks the landscape area on a tile, keeping the border_w road
-// margin along the edges free.
+// render_mode "border" is a Catan-tile-sized hex frame (middle removed): it
+// contains the landscape area on a tile, keeping the border_w road margin
+// along the edges free. Sized like a real tile, so it drops loosely into the
+// tray pocket alongside the cardboard tiles.
 //
 // PRINT: floor down as modelled, no supports. PETG or PLA, 3-4 perimeters.
 
-render_mode = "assembly";  // "assembly" | "tray" | "coupon" | "tile" | "ring" | "border"
+render_mode = "border";  // "assembly" | "tray" | "coupon" | "tile" | "ring" | "border"
 
 cyl_fn = 96;
 eps = 0.01;
@@ -53,7 +54,8 @@ hex_tile_af = pocket_af - 2 * tile_fit_clr;
 echo(str("pocket across flats = ", pocket_af, "mm  depth = ", pocket_depth,
          "mm  holds ", capacity, " tiles of ", tile_th, "mm"));
 echo(str("printed hex tile across flats = ", hex_tile_af, "mm"));
-echo(str("border opening across flats = ", hex_tile_af - 2 * border_w, "mm"));
+echo(str("border outer = ", tile_af, "mm  opening across flats = ",
+         tile_af - 2 * border_w, "mm"));
 
 // ---------------------------------------------------------------------------
 // Geometry
@@ -98,27 +100,33 @@ module wall_ring() {
 }
 
 // ---------------------------------------------------------------------------
-// Printable hex tile: Catan-tile-sized, press-fits the pocket. Chamfered on
-// the bottom edge for a lead-in; print flat, chamfer down.
+// Printable hexes. chamfered_hex is the shared solid: a flat hex prism with a
+// bottom lead-in chamfer; print flat, chamfer down.
 // ---------------------------------------------------------------------------
-module hex_tile() {
-    af0 = hex_tile_af - 2 * tile_chamfer;
-    linear_extrude(height = tile_chamfer, scale = hex_tile_af / af0)
+module chamfered_hex(af, th) {
+    af0 = af - 2 * tile_chamfer;
+    linear_extrude(height = tile_chamfer, scale = af / af0)
         hex2d(af0);
     translate([0, 0, tile_chamfer - eps])
-        linear_extrude(height = hex_tile_th - tile_chamfer + eps)
-            hex2d(hex_tile_af);
+        linear_extrude(height = th - tile_chamfer + eps)
+            hex2d(af);
 }
 
-// Hex border frame: the tile hex with its middle cut out. Lays on (or stands
-// in for) a tile to contain the landscape, leaving border_w free along every
-// edge so the roads have room. Same outer edge as "tile", chamfer included.
+// Press-fit hex: sized against the pocket (0.15mm/side) -- false floor or cap.
+module hex_tile() {
+    chamfered_hex(hex_tile_af, hex_tile_th);
+}
+
+// Hex border frame: a Catan-tile-sized hex with its middle cut out. Contains
+// the landscape on a tile, leaving border_w free along every edge so the
+// roads have room. Tile-sized (not press-fit), so it drops loosely into the
+// tray pocket like the cardboard tiles do.
 module hex_border() {
     difference() {
-        hex_tile();
+        chamfered_hex(tile_af, hex_tile_th);
         translate([0, 0, -1])
             linear_extrude(height = hex_tile_th + 2)
-                hex2d(hex_tile_af - 2 * border_w);
+                hex2d(tile_af - 2 * border_w);
     }
 }
 
