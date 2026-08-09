@@ -9,9 +9,12 @@
 // Two thumb scallops on opposite flats (+/-X) expose the stack edge so the
 // tiles can be pinched out; the tray has no other openings.
 //
+// render_mode "tile" is a printable Catan-tile-sized hexagon that press-fits
+// the pocket (0.15mm/side vs the tray's loose 0.5mm) -- a false floor or cap.
+//
 // PRINT: floor down as modelled, no supports. PETG or PLA, 3-4 perimeters.
 
-render_mode = "assembly";  // "assembly" | "tray" | "coupon"
+render_mode = "assembly";  // "assembly" | "tray" | "coupon" | "tile"
 
 cyl_fn = 96;
 eps = 0.01;
@@ -30,12 +33,20 @@ corner_r = 3;               // rounded outer corners
 notch_d = 22;               // thumb scallop diameter
 notch_floor = 1;            // scallop bottom above the pocket floor
 
+// printable hex the size of a Catan tile, press-fitting the tray pocket
+// (use as a false floor under the stack or a cap on top of it)
+tile_fit_clr = 0.15;        // per side against the pocket -- snug, not loose
+hex_tile_th = 2.0;          // printed hex thickness (10 layers at 0.2)
+tile_chamfer = 0.4;         // bottom lead-in chamfer; also eats elephant's foot
+
 pocket_af = tile_af + 2 * clr;
 pocket_depth = tray_h - floor_th;
 capacity = floor(pocket_depth / tile_th);
+hex_tile_af = pocket_af - 2 * tile_fit_clr;
 
 echo(str("pocket across flats = ", pocket_af, "mm  depth = ", pocket_depth,
          "mm  holds ", capacity, " tiles of ", tile_th, "mm"));
+echo(str("printed hex tile across flats = ", hex_tile_af, "mm"));
 
 // ---------------------------------------------------------------------------
 // Geometry
@@ -63,8 +74,21 @@ module tray() {
         translate([0, 0, floor_th])
             linear_extrude(height = tray_h)
                 hex2d(pocket_af);
-        thumb_scallops();
+        //thumb_scallops();
     }
+}
+
+// ---------------------------------------------------------------------------
+// Printable hex tile: Catan-tile-sized, press-fits the pocket. Chamfered on
+// the bottom edge for a lead-in; print flat, chamfer down.
+// ---------------------------------------------------------------------------
+module hex_tile() {
+    af0 = hex_tile_af - 2 * tile_chamfer;
+    linear_extrude(height = tile_chamfer, scale = hex_tile_af / af0)
+        hex2d(af0);
+    translate([0, 0, tile_chamfer - eps])
+        linear_extrude(height = hex_tile_th - tile_chamfer + eps)
+            hex2d(hex_tile_af);
 }
 
 // ---------------------------------------------------------------------------
@@ -93,4 +117,5 @@ module assembly() {
 // ---------------------------------------------------------------------------
 if (render_mode == "tray")        tray();
 else if (render_mode == "coupon") coupon();
+else if (render_mode == "tile")   hex_tile();
 else                              assembly();
