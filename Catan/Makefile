@@ -5,7 +5,7 @@
 OPENSCAD := /usr/bin/openscad
 SRC      := catan_hex_tray.scad
 
-PARTS    := tray coupon tile ring
+PARTS    := tray coupon tile ring border
 STLS     := $(PARTS:%=build/stl/catan_hex_tray_%.stl)
 PNGS     := $(PARTS:%=build/png/catan_hex_tray_%.png) build/png/assembly.png
 

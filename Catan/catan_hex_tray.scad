@@ -13,10 +13,13 @@
 // the pocket (0.15mm/side vs the tray's loose 0.5mm) -- a false floor or cap.
 // render_mode "ring" is the tray wall only, no floor: an open hex hoop the
 // tiles slide through (pair it with press-fit "tile" hexes as end caps).
+// render_mode "border" is the "tile" hex with its middle removed: a flat hex
+// frame that marks the landscape area on a tile, keeping the border_w road
+// margin along the edges free.
 //
 // PRINT: floor down as modelled, no supports. PETG or PLA, 3-4 perimeters.
 
-render_mode = "tile";  // "assembly" | "tray" | "coupon" | "tile" | "ring"
+render_mode = "assembly";  // "assembly" | "tray" | "coupon" | "tile" | "ring" | "border"
 
 cyl_fn = 96;
 eps = 0.01;
@@ -40,6 +43,7 @@ notch_floor = 1;            // scallop bottom above the pocket floor
 tile_fit_clr = 0.15;        // per side against the pocket -- snug, not loose
 hex_tile_th = 2.0;          // printed hex thickness (10 layers at 0.2)
 tile_chamfer = 0.4;         // bottom lead-in chamfer; also eats elephant's foot
+border_w = 6;               // "border" frame width = road margin per edge  // MEASURE ME
 
 pocket_af = tile_af + 2 * clr;
 pocket_depth = tray_h - floor_th;
@@ -49,6 +53,7 @@ hex_tile_af = pocket_af - 2 * tile_fit_clr;
 echo(str("pocket across flats = ", pocket_af, "mm  depth = ", pocket_depth,
          "mm  holds ", capacity, " tiles of ", tile_th, "mm"));
 echo(str("printed hex tile across flats = ", hex_tile_af, "mm"));
+echo(str("border opening across flats = ", hex_tile_af - 2 * border_w, "mm"));
 
 // ---------------------------------------------------------------------------
 // Geometry
@@ -76,7 +81,7 @@ module tray() {
         translate([0, 0, floor_th])
             linear_extrude(height = tray_h)
                 hex2d(pocket_af);
-        //thumb_scallops();
+        thumb_scallops();
     }
 }
 
@@ -103,6 +108,18 @@ module hex_tile() {
     translate([0, 0, tile_chamfer - eps])
         linear_extrude(height = hex_tile_th - tile_chamfer + eps)
             hex2d(hex_tile_af);
+}
+
+// Hex border frame: the tile hex with its middle cut out. Lays on (or stands
+// in for) a tile to contain the landscape, leaving border_w free along every
+// edge so the roads have room. Same outer edge as "tile", chamfer included.
+module hex_border() {
+    difference() {
+        hex_tile();
+        translate([0, 0, -1])
+            linear_extrude(height = hex_tile_th + 2)
+                hex2d(hex_tile_af - 2 * border_w);
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -133,4 +150,5 @@ if (render_mode == "tray")        tray();
 else if (render_mode == "coupon") coupon();
 else if (render_mode == "tile")   hex_tile();
 else if (render_mode == "ring")   wall_ring();
+else if (render_mode == "border") hex_border();
 else                              assembly();
