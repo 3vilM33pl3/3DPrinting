@@ -11,10 +11,12 @@
 //
 // render_mode "tile" is a printable Catan-tile-sized hexagon that press-fits
 // the pocket (0.15mm/side vs the tray's loose 0.5mm) -- a false floor or cap.
+// render_mode "ring" is the tray wall only, no floor: an open hex hoop the
+// tiles slide through (pair it with press-fit "tile" hexes as end caps).
 //
 // PRINT: floor down as modelled, no supports. PETG or PLA, 3-4 perimeters.
 
-render_mode = "assembly";  // "assembly" | "tray" | "coupon" | "tile"
+render_mode = "tile";  // "assembly" | "tray" | "coupon" | "tile" | "ring"
 
 cyl_fn = 96;
 eps = 0.01;
@@ -22,7 +24,7 @@ eps = 0.01;
 // ---------------------------------------------------------------------------
 // Tile + tray parameters
 // ---------------------------------------------------------------------------
-tile_af = 79.2;             // tile width across flats            // MEASURE ME
+tile_af = 79;             // tile width across flats            // MEASURE ME
 tile_th = 2.0;              // tile thickness (capacity echo)     // MEASURE ME
 clr = 0.5;                  // pocket clearance per side (cardboard is fuzzy)
 
@@ -78,6 +80,18 @@ module tray() {
     }
 }
 
+// Tray wall only, no floor: the same hex hoop cut through top to bottom.
+module wall_ring() {
+    difference() {
+        linear_extrude(height = tray_h)
+            offset(r = corner_r) offset(delta = wall - corner_r)
+                hex2d(pocket_af);
+        translate([0, 0, -1])
+            linear_extrude(height = tray_h + 2)
+                hex2d(pocket_af);
+    }
+}
+
 // ---------------------------------------------------------------------------
 // Printable hex tile: Catan-tile-sized, press-fits the pocket. Chamfered on
 // the bottom edge for a lead-in; print flat, chamfer down.
@@ -118,4 +132,5 @@ module assembly() {
 if (render_mode == "tray")        tray();
 else if (render_mode == "coupon") coupon();
 else if (render_mode == "tile")   hex_tile();
+else if (render_mode == "ring")   wall_ring();
 else                              assembly();
