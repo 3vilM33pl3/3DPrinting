@@ -5,15 +5,22 @@
 OPENSCAD := /usr/bin/openscad
 SRC      := catan_hex_tray.scad
 
-PARTS    := tray coupon tile ring border
+PARTS    := tray coupon tile ring border test
 STLS     := $(PARTS:%=build/stl/catan_hex_tray_%.stl)
-PNGS     := $(PARTS:%=build/png/catan_hex_tray_%.png) build/png/assembly.png
+PNGS     := $(PARTS:%=build/png/catan_hex_tray_%.png) \
+            build/png/catan_hex_tray_test_plate.png build/png/assembly.png
 
 # oblique preview camera (part centred on the origin)
 CAM_OBL  := --projection=o --imgsize=1000,800 --camera=0,0,6,55,0,25,240
 
-all: $(STLS)
+# print-ready plate of 4 test trays, committed at project root per repo convention
+PLATE3MF := catan_test_tray_x4.3mf
+
+all: $(STLS) $(PLATE3MF)
 png: $(PNGS)
+
+$(PLATE3MF): $(SRC)
+	$(OPENSCAD) -o $@ -D render_mode=\"test_plate\" $(SRC)
 
 build/stl/catan_hex_tray_%.stl: $(SRC) | build/stl
 	$(OPENSCAD) -o $@ -D render_mode=\"$*\" $(SRC)

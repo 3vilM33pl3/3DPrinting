@@ -17,10 +17,15 @@
 // contains the landscape area on a tile, keeping the border_w road margin
 // along the edges free. Sized like a real tile, so it drops loosely into the
 // tray pocket alongside the cardboard tiles.
+// render_mode "test" is a quarter-footprint hex tray (pocket 40mm across
+// flats -- half the width, a quarter of the area; same height, wall, floor)
+// for sand/resin landscape experiments without wasting a full tray.
+// "test_plate" lays out 4 of them for one print; exported as a 3MF.
 //
 // PRINT: floor down as modelled, no supports. PETG or PLA, 3-4 perimeters.
 
 render_mode = "border";  // "assembly" | "tray" | "coupon" | "tile" | "ring" | "border"
+                         // | "test" | "test_plate"
 
 cyl_fn = 96;
 eps = 0.01;
@@ -44,18 +49,23 @@ notch_floor = 1;            // scallop bottom above the pocket floor
 tile_fit_clr = 0.15;        // per side against the pocket -- snug, not loose
 hex_tile_th = 2.0;          // printed hex thickness (10 layers at 0.2)
 tile_chamfer = 0.4;         // bottom lead-in chamfer; also eats elephant's foot
-border_w = 6;               // "border" frame width = road margin per edge  // MEASURE ME
+border_w = 2;               // "border" frame width = road margin per edge  // MEASURE ME
 
 pocket_af = tile_af + 2 * clr;
 pocket_depth = tray_h - floor_th;
 capacity = floor(pocket_depth / tile_th);
 hex_tile_af = pocket_af - 2 * tile_fit_clr;
 
+// quarter-footprint test tray for landscape material experiments
+test_pocket_af = pocket_af / 2;   // half the width = a quarter of the area
+test_plate_gap = 8;               // spacing between the 4 plated test trays
+
 echo(str("pocket across flats = ", pocket_af, "mm  depth = ", pocket_depth,
          "mm  holds ", capacity, " tiles of ", tile_th, "mm"));
 echo(str("printed hex tile across flats = ", hex_tile_af, "mm"));
 echo(str("border outer = ", tile_af, "mm  opening across flats = ",
          tile_af - 2 * border_w, "mm"));
+echo(str("test tray pocket across flats = ", test_pocket_af, "mm"));
 
 // ---------------------------------------------------------------------------
 // Geometry
@@ -72,19 +82,41 @@ module thumb_scallops() {
             cylinder(h = tray_h, d = notch_d, $fn = cyl_fn);
 }
 
-module tray() {
+// Generic hex tray body for a pocket of `paf` across flats: outer body is the
+// pocket hex grown by the wall, corners rounded with the offset trick from
+// homelab_lib.scad::rounded_box.
+module hex_tray(paf) {
     difference() {
-        // outer body: pocket hex grown by the wall, corners rounded with the
-        // offset trick from homelab_lib.scad::rounded_box
         linear_extrude(height = tray_h)
             offset(r = corner_r) offset(delta = wall - corner_r)
-                hex2d(pocket_af);
-        // tile pocket
+                hex2d(paf);
         translate([0, 0, floor_th])
             linear_extrude(height = tray_h)
-                hex2d(pocket_af);
+                hex2d(paf);
+    }
+}
+
+module tray() {
+    difference() {
+        hex_tray(pocket_af);
         thumb_scallops();
     }
+}
+
+// Quarter-footprint tray for sand/resin landscape tests. No scallops: nothing
+// needs pinching out, and the flats are too short for them anyway.
+module test_tray() {
+    hex_tray(test_pocket_af);
+}
+
+// 4 test trays in a 2x2 grid for a single print (exported as 3MF).
+module test_plate() {
+    ext_af = test_pocket_af + 2 * wall;
+    pitch_x = ext_af + test_plate_gap;
+    pitch_y = ext_af * 2 / sqrt(3) + test_plate_gap;
+    for (ix = [-1, 1], iy = [-1, 1])
+        translate([ix * pitch_x / 2, iy * pitch_y / 2, 0])
+            test_tray();
 }
 
 // Tray wall only, no floor: the same hex hoop cut through top to bottom.
@@ -159,4 +191,6 @@ else if (render_mode == "coupon") coupon();
 else if (render_mode == "tile")   hex_tile();
 else if (render_mode == "ring")   wall_ring();
 else if (render_mode == "border") hex_border();
+else if (render_mode == "test")   test_tray();
+else if (render_mode == "test_plate") test_plate();
 else                              assembly();
