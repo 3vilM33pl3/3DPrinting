@@ -19,13 +19,15 @@
 // tray pocket alongside the cardboard tiles.
 // render_mode "test" is a quarter-footprint hex tray (pocket 40mm across
 // flats -- half the width, a quarter of the area; same height, wall, floor)
-// for sand/resin landscape experiments without wasting a full tray.
-// "test_plate" lays out 4 of them for one print; exported as a 3MF.
+// for sand/resin landscape experiments without wasting a full tray. A 5mm
+// hole through the floor centre lets a fingertip or dowel push the landscape
+// base back out. "test_plate" lays out 4 of them for one print (3MF export);
+// "test_tile" is the matching press-fit hex base the landscape is built on.
 //
 // PRINT: floor down as modelled, no supports. PETG or PLA, 3-4 perimeters.
 
 render_mode = "border";  // "assembly" | "tray" | "coupon" | "tile" | "ring" | "border"
-                         // | "test" | "test_plate"
+                         // | "test" | "test_plate" | "test_tile"
 
 cyl_fn = 96;
 eps = 0.01;
@@ -59,13 +61,16 @@ hex_tile_af = pocket_af - 2 * tile_fit_clr;
 // quarter-footprint test tray for landscape material experiments
 test_pocket_af = pocket_af / 2;   // half the width = a quarter of the area
 test_plate_gap = 8;               // spacing between the 4 plated test trays
+test_push_hole_d = 5;             // floor hole to push the tile/landscape out
+test_tile_af = test_pocket_af - 2 * tile_fit_clr;  // press-fit landscape base
 
 echo(str("pocket across flats = ", pocket_af, "mm  depth = ", pocket_depth,
          "mm  holds ", capacity, " tiles of ", tile_th, "mm"));
 echo(str("printed hex tile across flats = ", hex_tile_af, "mm"));
 echo(str("border outer = ", tile_af, "mm  opening across flats = ",
          tile_af - 2 * border_w, "mm"));
-echo(str("test tray pocket across flats = ", test_pocket_af, "mm"));
+echo(str("test tray pocket across flats = ", test_pocket_af,
+         "mm  test tile = ", test_tile_af, "mm"));
 
 // ---------------------------------------------------------------------------
 // Geometry
@@ -103,10 +108,21 @@ module tray() {
     }
 }
 
-// Quarter-footprint tray for sand/resin landscape tests. No scallops: nothing
-// needs pinching out, and the flats are too short for them anyway.
+// Quarter-footprint tray for sand/resin landscape tests. No scallops (the
+// flats are too short); instead a centre hole through the floor to push the
+// press-fit landscape base out from below.
 module test_tray() {
-    hex_tray(test_pocket_af);
+    difference() {
+        hex_tray(test_pocket_af);
+        translate([0, 0, -1])
+            cylinder(h = floor_th + 2, d = test_push_hole_d, $fn = cyl_fn);
+    }
+}
+
+// Press-fit hex base for the test tray: build the landscape on this, push it
+// out through the floor hole when done.
+module test_tile() {
+    chamfered_hex(test_tile_af, hex_tile_th);
 }
 
 // 4 test trays in a 2x2 grid for a single print (exported as 3MF).
@@ -193,4 +209,5 @@ else if (render_mode == "ring")   wall_ring();
 else if (render_mode == "border") hex_border();
 else if (render_mode == "test")   test_tray();
 else if (render_mode == "test_plate") test_plate();
+else if (render_mode == "test_tile")  test_tile();
 else                              assembly();
