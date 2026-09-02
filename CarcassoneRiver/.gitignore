@@ -1,0 +1,3 @@
+build/
+# generated from tiles/ by upscale_tiles.py
+tiles_upscaled/
