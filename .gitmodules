@@ -1,0 +1,9 @@
+[submodule "godox-ar400-polarizer-mount"]
+	path = godox-ar400-polarizer-mount
+	url = git@github.com:3vilM33pl3/godox-ar400-polarizer-mount.git
+[submodule "ar400-cross-polarizer-mount"]
+	path = ar400-cross-polarizer-mount
+	url = git@github.com:3vilM33pl3/ar400-cross-polarizer-mount.git
+[submodule "10-inch-rack-oled-prints"]
+	path = 10-inch-rack-oled-prints
+	url = git@github.com:3vilM33pl3/10-inch-rack-oled-prints.git
